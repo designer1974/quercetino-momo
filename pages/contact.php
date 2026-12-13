@@ -19,6 +19,8 @@ page_head([
   <?php if ($biz['email']): ?><a class="contact-card" href="mailto:<?= h($biz['email']) ?>"><?= icon('mail') ?><b>Email</b><span><?= h($biz['email']) ?></span></a><?php endif; ?>
   <a class="contact-card" href="<?= h(maps_link()) ?>" target="_blank" rel="noopener"><?= icon('pin') ?><b><?= h(t('address')) ?></b><span><?= h($biz['street'] . ', ' . $biz['zip'] . ' ' . $biz['city']) ?></span></a>
 </div>
+<div class="wrap mt" id="orari"><div class="hours-card"><h2><?= lang() === 'it' ? 'Orari reception' : 'Reception hours' ?></h2>
+  <table class="hours"><?php $dn = day_names(); foreach (hours_get() as $d => $rg): ?><tr class="<?= (int) date('N') === $d ? 'today' : '' ?>"><th><?= h($dn[$d]) ?></th><td><?= h(hours_text($rg)) ?></td></tr><?php endforeach; ?></table></div></div>
 <?php if ($pg['body']): ?><div class="wrap prose mt"><?= $pg['body'] ?></div><?php endif; ?>
 </section>
 <?php page_foot();

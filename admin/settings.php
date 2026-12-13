@@ -20,6 +20,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $dist = [];
         foreach ((array) ($_POST['dist'] ?? []) as $d) if (trim($d['it'] ?? '') !== '' && trim($d['km'] ?? '') !== '') $dist[] = ['it' => trim($d['it']), 'en' => trim($d['en']), 'km' => trim($d['km']), 'icon' => $d['icon'] ?: 'car'];
         set_setting('distances', json_encode($dist, JSON_UNESCAPED_UNICODE));
+        $hours = [];
+        for ($d = 1; $d <= 7; $d++) {
+            $r = $_POST['h'][$d] ?? [];
+            $hours[$d] = [];
+            if (!empty($r['closed'])) continue;
+            foreach ([['o1', 'c1'], ['o2', 'c2']] as [$o, $c]) {
+                $ov = trim((string) ($r[$o] ?? '')); $cv = trim((string) ($r[$c] ?? ''));
+                if (preg_match('/^\d{2}:\d{2}$/', $ov) && preg_match('/^\d{2}:\d{2}$/', $cv) && $cv > $ov) $hours[$d][] = [$ov, $cv];
+            }
+        }
+        set_setting('hours', json_encode($hours));
         flash('Impostazioni salvate.');
     }
     if (($_POST['act'] ?? '') === 'password') {
@@ -45,6 +56,18 @@ admin_head('Impostazioni', 'settings');
     <label class="check full"><input type="checkbox" name="pets_allowed" value="1"<?= setting('pets_allowed', '1') === '1' ? ' checked' : '' ?>> Animali ammessi</label><?php endif; ?>
   </div></section>
   <?php endforeach; ?>
+  <section class="card" id="orari"><h2>Orari reception (barra “Aperto/Chiuso”, home, Google)</h2>
+    <p class="small muted">Le prenotazioni online restano sempre aperte. Lascia vuota la seconda fascia se non serve.</p>
+    <?php $dn = day_names('it'); foreach (hours_get() as $d => $rg): ?>
+      <div class="hrow">
+        <b><?= h($dn[$d]) ?></b>
+        <input type="time" name="h[<?= $d ?>][o1]" value="<?= h($rg[0][0] ?? '') ?>"> – <input type="time" name="h[<?= $d ?>][c1]" value="<?= h($rg[0][1] ?? '') ?>">
+        <span class="muted">e</span>
+        <input type="time" name="h[<?= $d ?>][o2]" value="<?= h($rg[1][0] ?? '') ?>"> – <input type="time" name="h[<?= $d ?>][c2]" value="<?= h($rg[1][1] ?? '') ?>">
+        <label class="check"><input type="checkbox" name="h[<?= $d ?>][closed]" value="1"<?= !$rg ? ' checked' : '' ?>> Chiuso</label>
+      </div>
+    <?php endforeach; ?>
+  </section>
   <section class="card"><h2>Distanze (home e “Dove siamo”)</h2>
     <?php foreach ($dist as $i => $d): ?>
       <div class="row4">

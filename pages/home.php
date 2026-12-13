@@ -2,7 +2,13 @@
 $pg = page_row('home');
 $faq = faq_list($pg);
 $rooms = rooms_active();
-$hero = q1("SELECT * FROM photos WHERE file = 'giardino-bed-and-breakfast-ravenna-tramonto'") ?: (photos(null, true)[0] ?? null);
+$slides = [];
+foreach (['giardino-bed-and-breakfast-ravenna-tramonto', 'camera-1-letto-ottone-porta-giardino-ravenna', 'casale-il-quercetino-di-momo-ravenna', 'camera-2-matrimoniale-aria-condizionata-ravenna', 'portico-ingresso-camere-b-and-b-ravenna'] as $f) {
+    if ($ph = q1('SELECT * FROM photos WHERE file = ?', [$f])) $slides[] = $ph;
+}
+if (!$slides) $slides = array_slice(photos(null, true), 0, 4);
+$hero = $slides[0] ?? null;
+$os = open_status();
 $gal = array_slice(photos(null, true), 0, 8);
 $reviews = qall('SELECT * FROM reviews WHERE active = 1 ORDER BY review_date DESC, id DESC LIMIT 6');
 $biz = business();
@@ -17,18 +23,33 @@ page_head([
 ]);
 ?>
 <section class="hero">
-  <?php if ($hero): ?>
-  <img class="hero-img" src="<?= h(photo_url($hero, 960)) ?>" srcset="<?= h(photo_srcset($hero)) ?>" sizes="100vw" alt="<?= h(photo_alt($hero)) ?>" width="1600" height="1200" fetchpriority="high">
-  <?php endif; ?>
-  <div class="hero-wash" aria-hidden="true"></div>
+  <div class="hero-media" data-slider>
+    <?php foreach ($slides as $i => $sl): ?>
+      <img class="hero-img<?= $i === 0 ? ' on' : '' ?>" src="<?= h(photo_url($sl, $i === 0 ? 960 : 480)) ?>" <?= $i === 0 ? 'srcset="' . h(photo_srcset($sl)) . '" fetchpriority="high"' : 'data-src="' . h(photo_url($sl, 1600)) . '" loading="lazy"' ?> sizes="100vw" alt="<?= h(photo_alt($sl)) ?>" width="1600" height="1200">
+    <?php endforeach; ?>
+    <div class="hero-wash" aria-hidden="true"></div>
+    <?php if (count($slides) > 1): ?><div class="hero-dots" role="tablist"><?php foreach ($slides as $i => $sl): ?><button type="button" class="<?= $i === 0 ? 'on' : '' ?>" aria-label="Foto <?= $i + 1 ?>"></button><?php endforeach; ?></div><?php endif; ?>
+  </div>
   <div class="wrap hero-inner">
-    <p class="kicker"><?= h(t('hero_kicker')) ?></p>
+    <p class="kicker"><span class="st-dot on"></span><?= h(t('hero_kicker')) ?></p>
     <h1><?= h($pg['h1'] ?: t('hero_title')) ?></h1>
     <p class="hero-sub"><?= h($pg['intro'] ?: t('hero_sub')) ?></p>
+    <div class="hero-cta">
+      <a class="btn btn-primary btn-lg" href="<?= route_url('book') ?>"><?= icon('calendar') ?> <?= h(t('book_now')) ?></a>
+      <a class="btn btn-glass btn-lg" href="<?= h(wa_link($biz['whatsapp'], t('wa_hello'))) ?>" target="_blank" rel="noopener"><?= icon('whatsapp') ?> WhatsApp</a>
+    </div>
     <?php if (setting('rating_value')): ?>
-      <a class="rating-pill" href="<?= h(setting('link_booking', '#')) ?>" target="_blank" rel="noopener nofollow"><b><?= h(setting('rating_value')) ?></b> <?= h(t('rating_on', setting('rating_label', 'Buono'), setting('rating_source', 'Booking.com'), setting('rating_count', ''))) ?></a>
+      <a class="rating-pill" href="<?= h(setting('link_booking', route_url('home'))) ?>" target="_blank" rel="noopener nofollow"><b><?= h(setting('rating_value')) ?></b> <?= h(t('rating_on', setting('rating_label', 'Buono'), setting('rating_source', 'Booking.com'), setting('rating_count', ''))) ?></a>
     <?php endif; ?>
     <?= quick_book_form('qb-hero') ?>
+  </div>
+</section>
+
+<section class="infostrip">
+  <div class="wrap info-grid">
+    <a class="info-card" href="tel:+<?= phone_digits($biz['phone']) ?>"><span class="ic-b"><?= icon('phone') ?></span><span><b><?= h($biz['phone']) ?></b><small><?= lang() === 'it' ? 'Chiama o scrivi su WhatsApp' : 'Call or message on WhatsApp' ?></small></span></a>
+    <a class="info-card" href="<?= h(maps_link()) ?>" target="_blank" rel="noopener"><span class="ic-b"><?= icon('pin') ?></span><span><b><?= h($biz['street']) ?></b><small><?= h($biz['zip'] . ' ' . $biz['city']) ?> · <?= h(t('directions')) ?></small></span></a>
+    <a class="info-card" href="#orari"><span class="ic-b <?= $os['open'] ? 'ok' : 'ko' ?>"><?= icon('clock') ?></span><span><b><?= $os['open'] ? (lang() === 'it' ? 'Aperto ora' : 'Open now') : (lang() === 'it' ? 'Chiuso ora' : 'Closed now') ?></b><small><?= h(ucfirst($os['label'])) ?></small></span></a>
   </div>
 </section>
 
@@ -116,6 +137,27 @@ page_head([
   </div>
 </section>
 <?php endif; ?>
+
+<section class="section hours-sec" id="orari">
+  <div class="wrap hours-grid">
+    <div class="hours-card">
+      <h2><?= lang() === 'it' ? 'Orari reception' : 'Reception hours' ?></h2>
+      <p class="muted"><?= lang() === 'it' ? 'Le prenotazioni online sono sempre aperte, 24 ore su 24.' : 'Online booking is always open, 24/7.' ?></p>
+      <table class="hours">
+        <?php $dn = day_names(); foreach (hours_get() as $d => $rg): ?>
+          <tr class="<?= (int) date('N') === $d ? 'today' : '' ?>"><th><?= h($dn[$d]) ?></th><td><?= h(hours_text($rg)) ?></td></tr>
+        <?php endforeach; ?>
+      </table>
+      <p class="small"><?= icon('clock') ?> <?= h(t('checkin_times', $biz['checkin'], $biz['checkin_to'], $biz['checkout'])) ?></p>
+    </div>
+    <div class="map-box" data-map="https://maps.google.com/maps?q=<?= h(rawurlencode($biz['name'] . ', ' . $biz['street'] . ', ' . $biz['zip'] . ' ' . $biz['city'])) ?>&z=14&output=embed">
+      <?= icon('pin', 'ic big') ?>
+      <b><?= h($biz['name']) ?></b><span><?= h($biz['street'] . ', ' . $biz['zip'] . ' ' . $biz['city']) ?></span>
+      <button type="button" class="btn btn-ghost"><?= h(t('open_map')) ?></button>
+      <a class="btn btn-primary" href="<?= h(maps_link()) ?>" target="_blank" rel="noopener"><?= icon('car') ?> <?= h(t('directions')) ?></a>
+    </div>
+  </div>
+</section>
 
 <?php if ($faq): ?>
 <section class="section">

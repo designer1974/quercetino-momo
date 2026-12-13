@@ -126,6 +126,8 @@ function schema_business(): array
         'priceRange' => setting('price_range', '€€'),
         'potentialAction' => ['@type' => 'ReserveAction', 'target' => route_url('book', 'it')],
     ];
+    $dayMap = [1 => 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    foreach (hours_get() as $d => $rg) foreach ($rg as [$o, $c]) $s['openingHoursSpecification'][] = ['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => 'https://schema.org/' . $dayMap[$d], 'opens' => $o, 'closes' => $c];
     if ($b['email']) $s['email'] = $b['email'];
     if ($b['lat'] && $b['lng']) {
         $s['geo'] = ['@type' => 'GeoCoordinates', 'latitude' => (float) $b['lat'], 'longitude' => (float) $b['lng']];
@@ -218,23 +220,26 @@ function page_head(array $m): void
 </head>
 <body class="<?= h($m['body'] ?? '') ?>">
 <a class="skip" href="#main"><?= $L === 'it' ? 'Vai al contenuto' : 'Skip to content' ?></a>
+<?php $os = open_status(); ?>
+<a class="statusbar" href="<?= route_url('contact') ?>#orari"><span class="st-dot <?= $os['open'] ? 'on' : 'off' ?>"></span><b><?= $os['open'] ? ($L === 'it' ? 'Reception aperta' : 'Reception open') : ($L === 'it' ? 'Reception chiusa' : 'Reception closed') ?></b> <span><?= h($os['label']) ?></span><span class="st-sep">·</span><span class="st-wa"><?= $L === 'it' ? 'Prenotazioni online 24/7' : 'Online booking 24/7' ?></span></a>
 <header class="site-header" id="top">
   <div class="wrap hdr">
     <a class="brand" href="<?= route_url('home') ?>" aria-label="<?= h($biz['name']) ?> – Home">
-      <?= logo_svg() ?>
-      <span class="brand-txt"><span class="brand-name">Il Quercetino di Momo</span><span class="brand-sub">Bed &amp; Breakfast · Ravenna</span></span>
+      <span class="brand-ic"><?= logo_svg() ?></span>
+      <span class="brand-txt"><span class="brand-name">Il Quercetino</span><span class="brand-sub">di Momo · B&amp;B Ravenna</span></span>
     </a>
     <nav class="nav" id="nav" aria-label="Menu">
       <?php foreach (['rooms', 'location', 'gallery', 'faq', 'contact'] as $k): ?>
         <a href="<?= route_url($k) ?>"<?= $active === $k ? ' aria-current="page"' : '' ?>><?= h(t('nav_' . $k)) ?></a>
       <?php endforeach; ?>
-      <span class="lang-sw" role="group" aria-label="Lingua / Language">
-        <?php foreach (['it' => 'IT', 'en' => 'EN'] as $lc => $lt): ?>
-          <a href="<?= h($alts[$lc] ?? route_url('home', $lc)) ?>" hreflang="<?= $lc ?>" lang="<?= $lc ?>" class="<?= $L === $lc ? 'on' : '' ?>"<?= $L === $lc ? ' aria-current="true"' : '' ?> title="<?= $lc === 'it' ? 'Italiano' : 'English' ?>"><?= flag_svg($lc) ?><?= $lt ?></a>
-        <?php endforeach; ?>
-      </span>
+      <button type="button" class="nav-install" data-install><?= icon('download') ?> <?= h(t('install_app')) ?></button>
       <a class="btn btn-primary nav-cta" href="<?= route_url('book') ?>"><?= h(t('book_now')) ?></a>
     </nav>
+    <span class="lang-sw" role="group" aria-label="Lingua / Language">
+      <?php foreach (['it' => 'IT', 'en' => 'EN'] as $lc => $lt): ?>
+        <a href="<?= h($alts[$lc] ?? route_url('home', $lc)) ?>" hreflang="<?= $lc ?>" lang="<?= $lc ?>" class="<?= $L === $lc ? 'on' : '' ?>"<?= $L === $lc ? ' aria-current="true"' : '' ?> title="<?= $lc === 'it' ? 'Italiano' : 'English' ?>"><?= flag_svg($lc) ?><span><?= $lt ?></span></a>
+      <?php endforeach; ?>
+    </span>
     <button class="menu-btn" type="button" aria-controls="nav" aria-expanded="false" aria-label="<?= h(t('menu')) ?>"><?= icon('menu') ?></button>
   </div>
 </header>
@@ -263,6 +268,14 @@ function page_foot(array $m = []): void
       </address>
     </div>
     <div>
+      <h2 class="foot-h"><?= $L === 'it' ? 'Orari reception' : 'Reception hours' ?></h2>
+      <ul class="foot-hours">
+        <?php $dn = day_names(null, true); foreach (hours_get() as $d => $rg): ?>
+          <li class="<?= (int) date('N') === $d ? 'today' : '' ?>"><span><?= h($dn[$d]) ?></span><span><?= h(hours_text($rg)) ?></span></li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+    <div>
       <h2 class="foot-h"><?= h(t('menu')) ?></h2>
       <ul class="foot-links">
         <?php foreach (['home', 'rooms', 'book', 'location', 'gallery', 'faq', 'contact', 'privacy'] as $k): ?>
@@ -287,11 +300,19 @@ function page_foot(array $m = []): void
   </div>
 </footer>
 
-<nav class="mbar" aria-label="<?= h(t('book_now')) ?>">
+<nav class="mbar" aria-label="<?= $L === 'it' ? 'Navigazione rapida' : 'Quick navigation' ?>">
+  <a href="<?= route_url('home') ?>" class="mbar-i"><?= icon('terrace') ?><span>Home</span></a>
+  <a href="<?= route_url('rooms') ?>" class="mbar-i"><?= icon('bed') ?><span><?= h(t('nav_rooms')) ?></span></a>
+  <a href="<?= route_url('book') ?>" class="mbar-book" aria-label="<?= h(t('book_now')) ?>"><span class="mb-ring"><?= icon('calendar') ?></span><span><?= h(t('nav_book')) ?></span></a>
   <a href="tel:+<?= phone_digits($biz['phone']) ?>" class="mbar-i"><?= icon('phone') ?><span><?= h(t('call')) ?></span></a>
   <a href="<?= h(wa_link($biz['whatsapp'], $waText)) ?>" class="mbar-i mbar-wa" target="_blank" rel="noopener"><?= icon('whatsapp') ?><span>WhatsApp</span></a>
-  <a href="<?= route_url('book') ?>" class="mbar-book"><?= icon('calendar') ?><span><?= h(t('book_now')) ?></span></a>
 </nav>
+<div class="install-toast" id="installToast" hidden role="dialog" aria-label="<?= h(t('install_app')) ?>">
+  <img src="<?= base_url() ?>/assets/icons/icon-192.png" width="44" height="44" alt="">
+  <div><b><?= h(t('install_app')) ?></b><span><?= $L === 'it' ? 'Prenoti in un tocco dalla Home' : 'Book in one tap from your Home screen' ?></span></div>
+  <button type="button" class="btn btn-primary btn-sm" data-install><?= h(t('install_btn')) ?></button>
+  <button type="button" class="toast-x" aria-label="<?= h(t('close')) ?>">×</button>
+</div>
 
 <div class="install-sheet" id="installSheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="instT">
@@ -300,6 +321,7 @@ function page_foot(array $m = []): void
     <h2 id="instT"><?= h(t('install_title')) ?></h2>
     <p class="ios-only"><?= t('install_ios') ?></p>
     <p class="and-only"><?= t('install_android') ?></p>
+    <p class="other-only"><?= $L === 'it' ? 'Apri il menu del browser (⋮ o ☰) e scegli <b>Aggiungi a schermata Home</b> o <b>Installa app</b>. Su Samsung Internet: menu ☰ → <b>Aggiungi pagina a</b> → <b>Schermata Home</b>.' : 'Open your browser menu (⋮ or ☰) and choose <b>Add to Home screen</b> or <b>Install app</b>. On Samsung Internet: menu ☰ → <b>Add page to</b> → <b>Home screen</b>.' ?></p>
     <button type="button" class="btn btn-primary and-only" id="installGo"><?= h(t('install_btn')) ?></button>
   </div>
 </div>

@@ -266,4 +266,50 @@ function maps_link(): string
     if ($b['lat'] && $b['lng']) return 'https://www.google.com/maps/dir/?api=1&destination=' . $b['lat'] . ',' . $b['lng'];
     return 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode($b['name'] . ', ' . $b['street'] . ', ' . $b['zip'] . ' ' . $b['city']);
 }
+/* ------------------------------------------------------- ORARI RECEPTION */
+/** Orari per giorno ISO (1=lun … 7=dom): [[apre, chiude], [apre, chiude]] oppure [] = chiuso. */
+function hours_get(): array
+{
+    $h = json_decode((string) setting('hours', ''), true);
+    if (!is_array($h) || count($h) !== 7) {
+        $h = [];
+        for ($d = 1; $d <= 7; $d++) $h[$d] = [['08:00', '21:00']];
+    }
+    $out = [];
+    foreach ($h as $k => $v) $out[(int) $k] = array_values(array_filter((array) $v, fn($r) => !empty($r[0]) && !empty($r[1])));
+    ksort($out);
+    return $out;
+}
+function day_names(?string $lang = null, bool $short = false): array
+{
+    $lang = $lang ?: lang();
+    if ($lang === 'en') return $short ? [1 => 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : [1 => 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    return $short ? [1 => 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'] : [1 => 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+}
+function hours_text(array $ranges): string
+{
+    if (!$ranges) return lang() === 'en' ? 'Closed' : 'Chiuso';
+    return implode(lang() === 'en' ? ' and ' : ' e ', array_map(fn($r) => $r[0] . ' – ' . $r[1], $ranges));
+}
+/** Stato in questo momento: ['open' => bool, 'label' => 'fino alle 21:00' / 'apre domani alle 08:00'] */
+function open_status(): array
+{
+    $h = hours_get();
+    $now = new DateTime('now');
+    $dow = (int) $now->format('N');
+    $hm = $now->format('H:i');
+    foreach ($h[$dow] as [$o, $c]) {
+        if ($hm >= $o && $hm < $c) return ['open' => true, 'label' => (lang() === 'en' ? 'until ' : 'fino alle ') . $c];
+    }
+    foreach ($h[$dow] as [$o, $c]) if ($hm < $o) return ['open' => false, 'label' => (lang() === 'en' ? 'opens today at ' : 'apre oggi alle ') . $o];
+    for ($i = 1; $i <= 7; $i++) {
+        $d = (($dow - 1 + $i) % 7) + 1;
+        if ($h[$d]) {
+            $when = $i === 1 ? (lang() === 'en' ? 'tomorrow' : 'domani') : day_names()[$d];
+            return ['open' => false, 'label' => (lang() === 'en' ? 'opens ' : 'apre ') . mb_strtolower($when) . (lang() === 'en' ? ' at ' : ' alle ') . $h[$d][0][0]];
+        }
+    }
+    return ['open' => false, 'label' => ''];
+}
+
 function prices_visible(): bool { return setting('prices_confirmed', '0') === '1'; }
