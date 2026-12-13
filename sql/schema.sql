@@ -1,0 +1,149 @@
+-- Il Quercetino di Momo — schema database (MySQL / MariaDB)
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS settings (
+  k VARCHAR(64) NOT NULL PRIMARY KEY,
+  v MEDIUMTEXT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS admins (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(60) NOT NULL UNIQUE,
+  pass_hash VARCHAR(255) NOT NULL,
+  remember_hash VARCHAR(64) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS rooms (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(80) NOT NULL UNIQUE,
+  name_it VARCHAR(120) NOT NULL,
+  name_en VARCHAR(120) NOT NULL,
+  short_it VARCHAR(255) NULL,
+  short_en VARCHAR(255) NULL,
+  desc_it TEXT NULL,
+  desc_en TEXT NULL,
+  beds_it VARCHAR(120) NULL,
+  beds_en VARCHAR(120) NULL,
+  max_guests TINYINT NOT NULL DEFAULT 2,
+  base_guests TINYINT NOT NULL DEFAULT 2,
+  base_price DECIMAL(8,2) NOT NULL DEFAULT 0,
+  extra_guest_price DECIMAL(8,2) NOT NULL DEFAULT 0,
+  size_m2 SMALLINT NULL,
+  amenities TEXT NULL,
+  ical_import_url VARCHAR(500) NULL,
+  ical_token VARCHAR(40) NOT NULL,
+  ical_synced_at DATETIME NULL,
+  sort INT NOT NULL DEFAULT 0,
+  active TINYINT NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS photos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  room_id INT NULL,
+  file VARCHAR(160) NOT NULL,
+  is_upload TINYINT NOT NULL DEFAULT 0,
+  alt_it VARCHAR(200) NULL,
+  alt_en VARCHAR(200) NULL,
+  in_gallery TINYINT NOT NULL DEFAULT 1,
+  sort INT NOT NULL DEFAULT 0,
+  KEY (room_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS seasons (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  room_id INT NULL,
+  date_from DATE NOT NULL,
+  date_to DATE NOT NULL,
+  price DECIMAL(8,2) NOT NULL,
+  min_nights TINYINT NOT NULL DEFAULT 1,
+  KEY (date_from, date_to)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS blocks (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  room_id INT NOT NULL,
+  date_from DATE NOT NULL,
+  date_to DATE NOT NULL,
+  reason VARCHAR(200) NULL,
+  source VARCHAR(20) NOT NULL DEFAULT 'manual',
+  uid VARCHAR(255) NULL,
+  KEY (room_id, date_from, date_to)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  code VARCHAR(12) NOT NULL UNIQUE,
+  token VARCHAR(40) NOT NULL,
+  room_id INT NOT NULL,
+  checkin DATE NOT NULL,
+  checkout DATE NOT NULL,
+  nights SMALLINT NOT NULL,
+  adults TINYINT NOT NULL DEFAULT 2,
+  children TINYINT NOT NULL DEFAULT 0,
+  pets TINYINT NOT NULL DEFAULT 0,
+  first_name VARCHAR(80) NOT NULL,
+  last_name VARCHAR(80) NOT NULL,
+  email VARCHAR(160) NULL,
+  phone VARCHAR(40) NOT NULL,
+  whatsapp TINYINT NOT NULL DEFAULT 1,
+  country VARCHAR(60) NULL,
+  arrival_time VARCHAR(20) NULL,
+  notes TEXT NULL,
+  lang CHAR(2) NOT NULL DEFAULT 'it',
+  total DECIMAL(10,2) NOT NULL DEFAULT 0,
+  price_detail TEXT NULL,
+  status VARCHAR(12) NOT NULL DEFAULT 'pending',
+  source VARCHAR(20) NOT NULL DEFAULT 'web',
+  seen TINYINT NOT NULL DEFAULT 0,
+  admin_note TEXT NULL,
+  ip VARCHAR(45) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NULL,
+  KEY (room_id, checkin, checkout),
+  KEY (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS push_subs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  endpoint_hash CHAR(64) NOT NULL UNIQUE,
+  endpoint TEXT NOT NULL,
+  ua VARCHAR(255) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS pages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(120) NOT NULL,
+  lang CHAR(2) NOT NULL DEFAULT 'it',
+  kind VARCHAR(10) NOT NULL DEFAULT 'core',
+  title VARCHAR(200) NOT NULL,
+  meta_desc VARCHAR(320) NULL,
+  h1 VARCHAR(200) NULL,
+  intro TEXT NULL,
+  body MEDIUMTEXT NULL,
+  faq MEDIUMTEXT NULL,
+  sort INT NOT NULL DEFAULT 0,
+  active TINYINT NOT NULL DEFAULT 1,
+  updated_at DATETIME NULL,
+  UNIQUE KEY (slug, lang)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS reviews (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  country VARCHAR(60) NULL,
+  rating TINYINT NOT NULL DEFAULT 5,
+  text TEXT NOT NULL,
+  review_date DATE NULL,
+  source VARCHAR(40) NULL,
+  active TINYINT NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  k VARCHAR(80) NOT NULL,
+  ts INT NOT NULL,
+  KEY (k, ts)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

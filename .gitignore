@@ -1,0 +1,5 @@
+/config/config.local.php
+/uploads/*
+!/uploads/.htaccess
+/cache/
+.DS_Store

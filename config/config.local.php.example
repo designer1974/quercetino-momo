@@ -1,0 +1,10 @@
+<?php
+// Copia questo file in config.local.php e inserisci i dati del database Hostinger.
+return [
+    'db_host'  => '127.0.0.1',
+    'db_name'  => 'u000000000_quercetino',
+    'db_user'  => 'u000000000_quercetino',
+    'db_pass'  => 'PASSWORD',
+    'secret'   => 'una-stringa-lunga-e-casuale',
+    'base_url' => 'https://quercetino.devoo.it',
+];
