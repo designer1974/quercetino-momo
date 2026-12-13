@@ -15,6 +15,11 @@ if (!empty($GLOBALS['CFG']['debug'])) {
 } else {
     ini_set('display_errors', '0');
 }
+// errori in cache/php-error.log (cartella protetta da .htaccess)
+if (!is_dir(APP_ROOT . '/cache')) @mkdir(APP_ROOT . '/cache', 0755, true);
+ini_set('log_errors', '1');
+ini_set('error_log', APP_ROOT . '/cache/php-error.log');
+error_reporting(E_ALL);
 
 function cfg(string $k, $default = null) { return $GLOBALS['CFG'][$k] ?? $default; }
 
