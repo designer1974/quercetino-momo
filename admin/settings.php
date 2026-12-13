@@ -10,7 +10,7 @@ $fields = [
     ],
     'Orari' => ['checkin_from' => 'Check-in dalle', 'checkin_to' => 'Check-in fino alle', 'checkout_until' => 'Check-out entro le'],
     'Prenotazioni' => ['owner_email' => 'Email che riceve le prenotazioni', 'mail_from' => 'Mittente email (es. noreply@devoo.it)'],
-    'Social e link' => ['link_google' => 'Scheda Google (link)', 'link_facebook' => 'Facebook', 'link_instagram' => 'Instagram'],
+    'Social e link' => ['link_google_review' => 'Link “lascia una recensione” Google (Business Profile → Chiedi recensioni)', 'link_google' => 'Scheda Google (link)', 'link_facebook' => 'Facebook', 'link_instagram' => 'Instagram'],
 ];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     post_only();

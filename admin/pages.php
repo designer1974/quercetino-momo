@@ -24,6 +24,25 @@ function page_public_url(array $p): string
     return isset(ROUTES[$p['slug']]) ? route_url($p['slug'], $p['lang']) : base_url();
 }
 
+/** Punteggio SEO 0-100 con consigli. */
+function seo_score(array $p): array
+{
+    $tips = []; $s = 0;
+    $tl = mb_strlen($p['title']); $dl = mb_strlen((string) $p['meta_desc']);
+    $words = count(preg_split('/\s+/u', trim(strip_tags(str_replace('<', ' <', html_entity_decode((string) $p['body'] . ' ' . $p['intro'])))), -1, PREG_SPLIT_NO_EMPTY));
+    $faq = json_decode((string) $p['faq'], true) ?: [];
+    $kw = $p['lang'] === 'en' ? 'ravenna' : 'ravenna';
+    if ($tl >= 30 && $tl <= 65) $s += 20; else $tips[] = 'Titolo tra 30 e 65 caratteri (ora ' . $tl . ')';
+    if ($dl >= 110 && $dl <= 165) $s += 20; else $tips[] = 'Descrizione tra 110 e 165 caratteri (ora ' . $dl . ')';
+    if (stripos($p['title'], $kw) !== false) $s += 15; else $tips[] = 'Metti “Ravenna” nel titolo';
+    if (preg_match('/b&b|bed and breakfast|affittacamere|alloggio|accommodation|rooms|camere|where to stay|dormire|weekend/i', (string) $p['h1'] . ' ' . $p['title']) || $p['kind'] === 'core') $s += 10; else $tips[] = 'Usa “B&B”, “bed and breakfast” o “camere” nel titolo o H1';
+    $minW = $p['kind'] === 'landing' || $p['slug'] === 'home' ? 220 : 0;
+    if ($words >= $minW) $s += 20; else $tips[] = 'Testo più lungo: almeno ' . $minW . ' parole (ora ' . $words . ')';
+    if ($faq || $p['kind'] === 'core') $s += 10; else $tips[] = 'Aggiungi 2-3 domande frequenti';
+    if ($p['active']) $s += 5; else $tips[] = 'Pagina non pubblicata';
+    return ['score' => $s, 'words' => $words, 'tips' => $tips];
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     post_only();
     $act = $_POST['act'] ?? '';
@@ -41,8 +60,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $reserved = array_merge(array_column(ROUTES, 'it'), ['en', 'admin', 'api', 'prenotazione', 'ical', 'assets', 'uploads', 'sitemap', 'robots']);
         if ($slug === '' || in_array($slug, $reserved, true)) { flash('Indirizzo non valido o già usato.', 'err'); redirect('pages.php'); }
         try {
-            q("INSERT INTO pages (slug, lang, kind, title, meta_desc, h1, intro, body, faq, sort, updated_at) VALUES (?,?,'landing',?,?,?,?,?,'[]',99,NOW())",
-              [$slug, $lang, trim((string) $_POST['title']) . ' | Il Quercetino di Momo', '', trim((string) $_POST['title']), '', '<h2>…</h2><p>…</p>']);
+            q("INSERT INTO pages (slug, pair_key, lang, kind, title, meta_desc, h1, intro, body, faq, sort, updated_at) VALUES (?,?,?,'landing',?,?,?,?,?,'[]',99,NOW())",
+              [$slug, trim((string) ($_POST['pair_key'] ?? '')) ?: $slug, $lang, trim((string) $_POST['title']) . ' | Il Quercetino di Momo', '', trim((string) $_POST['title']), '', '<h2>…</h2><p>…</p>']);
             flash('Pagina creata: scrivi i testi.');
             redirect('pages.php?id=' . db()->lastInsertId());
         } catch (Throwable $e) { flash('Esiste già una pagina con questo indirizzo.', 'err'); redirect('pages.php'); }
@@ -59,6 +78,9 @@ if ($id && ($p = q1('SELECT * FROM pages WHERE id = ?', [$id]))):
 <p><a href="pages.php">← Tutte le pagine</a></p>
 <h1><?= h($p['h1'] ?: $p['title']) ?> <span class="badge"><?= strtoupper(h($p['lang'])) ?></span></h1>
 <p><a href="<?= h($url) ?>" target="_blank" rel="noopener"><?= h($url) ?> ↗</a></p>
+<?php $sc = seo_score($p); ?>
+<div class="card"><b>Punteggio SEO: <span class="score s<?= $sc['score'] >= 85 ? 'g' : ($sc['score'] >= 60 ? 'm' : 'b') ?>"><?= $sc['score'] ?></span></b> · <?= $sc['words'] ?> parole
+<?php if ($sc['tips']): ?><ul class="small"><?php foreach ($sc['tips'] as $tp): ?><li><?= h($tp) ?></li><?php endforeach; ?></ul><?php else: ?> · ottimo ✓<?php endif; ?></div>
 <form method="post" class="card form" id="seoForm">
   <?= csrf_field() ?><input type="hidden" name="act" value="save"><input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
   <div class="serp" aria-label="Anteprima Google">
@@ -89,6 +111,27 @@ t.oninput=d.oninput=up;up();})();
 ?>
 <h1>SEO e pagine</h1>
 <p class="muted">Qui modifichi come il sito appare su Google: titolo, descrizione e testi di ogni pagina. Le pagine “parole chiave” servono a farsi trovare per ricerche come “B&amp;B Ravenna centro”, “dormire vicino a Mirabilandia”…</p>
+<?php $scores = array_map('seo_score', $all); $avg = $scores ? (int) round(array_sum(array_column($scores, 'score')) / count($scores)) : 0;
+  $words = array_sum(array_column($scores, 'words')); $nIt = count(array_filter($all, fn($x) => $x['lang'] === 'it')); $nEn = count($all) - $nIt; ?>
+<div class="kpis">
+  <div class="kpi"><b><?= $avg ?>/100</b><span>Punteggio SEO medio</span></div>
+  <div class="kpi"><b><?= count($all) ?></b><span>Pagine (<?= $nIt ?> IT · <?= $nEn ?> EN)</span></div>
+  <div class="kpi"><b><?= number_format($words, 0, ',', '.') ?></b><span>Parole indicizzabili</span></div>
+  <div class="kpi"><b><?= (int) qval('SELECT COUNT(*) FROM photos WHERE alt_it <> ""') ?></b><span>Foto con descrizione</span></div>
+</div>
+<section class="card plan">
+  <h2>🚀 Piano per salire su Google (in ordine di importanza)</h2>
+  <p class="small muted">Nessuno può garantire il primo posto, ma per le ricerche locali (“b&amp;b ravenna”, “dormire a ravenna”) sono questi i passi che contano di più. Il sito è già pronto tecnicamente: velocità, dati strutturati, sitemap, pagine IT/EN collegate.</p>
+  <ol class="howto">
+    <li><b>Google Business Profile</b> (la scheda sulla mappa): categoria “Bed &amp; breakfast”, sito <code><?= h(base_url()) ?></code>, link prenotazione <code><?= h(route_url('book', 'it')) ?></code>, orari check-in, foto nuove ogni mese. È la cosa che porta più clienti. <a href="https://business.google.com" target="_blank" rel="noopener">Apri</a></li>
+    <li><b>Recensioni Google</b>: dopo ogni soggiorno chiedi una recensione con il pulsante WhatsApp nella prenotazione (imposta il link in <a href="settings.php">Impostazioni</a>). Più recensioni = più in alto sulla mappa.</li>
+    <li><b>Google Search Console</b>: verifica il sito (codice qui sotto) e invia la sitemap <code><?= h(base_url()) ?>/sitemap.xml</code>. <a href="https://search.google.com/search-console" target="_blank" rel="noopener">Apri</a></li>
+    <li><b>Bing Webmaster Tools</b>: importa da Search Console in un clic (Bing alimenta anche ChatGPT e Copilot). <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener">Apri</a></li>
+    <li><b>Stessi dati ovunque</b>: nome, indirizzo e telefono identici su Booking.com, TripAdvisor, Facebook, Instagram, Apple Maps (Apple Business Connect) e sul sito turistico del Comune. Metti il link al sito in tutti i profili.</li>
+    <li><b>Contenuti</b>: tieni il punteggio delle pagine sopra 85 e aggiungi una pagina per ogni ricerca nuova (es. un evento a Ravenna). Le pagine sono già collegate tra italiano e inglese.</li>
+    <li><b>Dominio proprio</b> (consigliato): un indirizzo come <code>ilquercetinodimomo.it</code> si posiziona meglio di un sottodominio. Quando vuoi, lo colleghiamo senza perdere niente.</li>
+  </ol>
+</section>
 <section class="card">
   <h2>Collegamenti utili</h2>
   <ul class="links">
@@ -101,11 +144,11 @@ t.oninput=d.oninput=up;up();})();
 <?php foreach (['core' => 'Pagine principali', 'landing' => 'Pagine parole chiave (landing)'] as $kind => $label): ?>
 <section class="card">
   <h2><?= h($label) ?></h2>
-  <?php foreach ($all as $p): if ($p['kind'] !== $kind) continue; $len = mb_strlen($p['title']); $dl = mb_strlen((string) $p['meta_desc']); ?>
+  <?php foreach ($all as $p): if ($p['kind'] !== $kind) continue; $sc = seo_score($p); ?>
     <a class="brow" href="pages.php?id=<?= (int) $p['id'] ?>">
       <span class="badge"><?= strtoupper(h($p['lang'])) ?></span>
-      <span class="brow-main"><b><?= h($p['h1'] ?: $p['title']) ?></b><small><?= h(preg_replace('#^https?://[^/]+#', '', page_public_url($p)) ?: '/') ?> · titolo <?= $len ?>/60 · descr. <?= $dl ?>/158<?= $p['active'] ? '' : ' · <b>non pubblicata</b>' ?></small></span>
-      <span class="dot <?= ($len <= 65 && $dl >= 90 && $dl <= 165) ? 'good' : 'warn' ?>"></span>
+      <span class="brow-main"><b><?= h($p['h1'] ?: $p['title']) ?></b><small><?= h(preg_replace('#^https?://[^/]+#', '', page_public_url($p)) ?: '/') ?> · <?= $sc['words'] ?> parole<?= $sc['tips'] ? ' · ' . h($sc['tips'][0]) : '' ?></small></span>
+      <span class="score s<?= $sc['score'] >= 85 ? 'g' : ($sc['score'] >= 60 ? 'm' : 'b') ?>"><?= $sc['score'] ?></span>
     </a>
   <?php endforeach; ?>
 </section>
@@ -117,6 +160,7 @@ t.oninput=d.oninput=up;up();})();
     <label>Titolo (es. “B&amp;B vicino a Cervia”)<input name="title" required></label>
     <label>Indirizzo (es. b-and-b-vicino-cervia)<input name="slug" required pattern="[a-z0-9-]+"></label>
     <label>Lingua<select name="lang"><option value="it">Italiano</option><option value="en">English</option></select></label>
+    <label>Traduzione di (per collegare IT ⇄ EN)<select name="pair_key"><option value="">— nessuna —</option><?php foreach ($all as $x): if ($x['kind'] === 'landing' && $x['lang'] === 'it'): ?><option value="<?= h($x['pair_key'] ?: $x['slug']) ?>"><?= h($x['h1'] ?: $x['title']) ?></option><?php endif; endforeach; ?></select></label>
     <div><button class="btn btn-primary">Crea</button></div>
   </form>
 </section>

@@ -4,9 +4,10 @@ $pg = $param;
 $faq = faq_list($pg);
 $url = base_url() . '/' . ($pg['lang'] === 'en' ? 'en/' : '') . $pg['slug'];
 $alts = [];
-foreach (qall("SELECT lang FROM pages WHERE slug = ? AND kind = 'landing' AND active = 1", [$pg['slug']]) as $a) {
-    $alts[$a['lang']] = base_url() . '/' . ($a['lang'] === 'en' ? 'en/' : '') . $pg['slug'];
+foreach (qall("SELECT slug, lang FROM pages WHERE (pair_key = ? OR slug = ?) AND kind = 'landing' AND active = 1", [$pg['pair_key'] ?? $pg['slug'], $pg['slug']]) as $a) {
+    if (!isset($alts[$a['lang']])) $alts[$a['lang']] = base_url() . '/' . ($a['lang'] === 'en' ? 'en/' : '') . $a['slug'];
 }
+$alts[$pg['lang']] = $url;
 $rooms = rooms_active();
 $photo = q1('SELECT * FROM photos WHERE in_gallery = 1 ORDER BY RAND() LIMIT 1');
 page_head([

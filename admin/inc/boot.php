@@ -7,6 +7,7 @@ require APP_ROOT . '/includes/layout.php';
 
 header('X-Robots-Tag: noindex, nofollow');
 if (!app_installed()) { header('Location: ' . base_url() . '/install.php'); exit; }
+maybe_migrate();
 session_start_safe();
 lang('it');
 

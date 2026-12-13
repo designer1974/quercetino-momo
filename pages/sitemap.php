@@ -11,9 +11,9 @@ foreach (rooms_active() as $r) {
     $alts = ['it' => route_url('rooms', 'it', $r['slug']), 'en' => route_url('rooms', 'en', $r['slug'])];
     foreach ($alts as $u) $urls[] = ['loc' => $u, 'prio' => '0.8', 'alts' => $alts, 'img' => photos((int) $r['id'])];
 }
-$lp = qall("SELECT slug, lang, updated_at FROM pages WHERE kind = 'landing' AND active = 1");
+$lp = qall("SELECT slug, pair_key, lang FROM pages WHERE kind = 'landing' AND active = 1");
 $bySlug = [];
-foreach ($lp as $p) $bySlug[$p['slug']][$p['lang']] = base_url() . '/' . ($p['lang'] === 'en' ? 'en/' : '') . $p['slug'];
+foreach ($lp as $p) $bySlug[$p['pair_key'] ?: $p['slug']][$p['lang']] = base_url() . '/' . ($p['lang'] === 'en' ? 'en/' : '') . $p['slug'];
 foreach ($bySlug as $alts) foreach ($alts as $u) $urls[] = ['loc' => $u, 'prio' => '0.8', 'alts' => count($alts) > 1 ? $alts : [], 'img' => []];
 
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";

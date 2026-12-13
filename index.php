@@ -10,6 +10,7 @@ if (!app_installed()) {
     header('Location: ' . base_url() . '/install.php');
     exit;
 }
+maybe_migrate();
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $basePath = rtrim((string) parse_url(base_url(), PHP_URL_PATH), '/');

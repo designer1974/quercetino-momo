@@ -49,6 +49,13 @@ function app_installed(): bool
 }
 
 /* ------------------------------------------------------------ SETTINGS */
+function maybe_migrate(): void
+{
+    if ((int) setting('db_version', '1') >= 3) return;
+    require_once APP_ROOT . '/includes/migrate.php';
+    run_migrations();
+}
+
 function settings_all(): array
 {
     static $all = null;

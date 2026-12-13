@@ -58,6 +58,9 @@ function install_run(string $user, string $pass, string $email): void
     require_once APP_ROOT . '/includes/notify.php';
     vapid_keys();
     set_setting('installed', date('c'));
+    set_setting('db_version', '1');
+    require_once APP_ROOT . '/includes/migrate.php';
+    run_migrations();
 }
 ?><!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">

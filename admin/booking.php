@@ -120,6 +120,11 @@ admin_head($isNew ? 'Nuova prenotazione' : 'Prenotazione ' . $b['code'], 'bookin
         <a class="btn btn-wa" href="<?= h(wa_link($b['phone'], $b['status'] === 'rejected' ? $msgReject : $msgConfirm)) ?>" target="_blank" rel="noopener">WhatsApp <?= $b['status'] === 'rejected' ? '(rifiuto)' : '(conferma)' ?></a>
         <a class="btn btn-ghost" href="<?= h(wa_link($b['phone'])) ?>" target="_blank" rel="noopener">WhatsApp vuoto</a>
         <a class="btn btn-ghost" href="tel:<?= h($b['phone']) ?>">📞 Chiama</a>
+        <?php if (setting('link_google_review') && $b['status'] === 'confirmed'): ?>
+          <a class="btn btn-ghost" target="_blank" rel="noopener" href="<?= h(wa_link($b['phone'], $b['lang'] === 'en'
+            ? "Hi {$b['first_name']}, thank you for staying at {$biz['name']}! If you enjoyed it, a short Google review would help us a lot: " . setting('link_google_review')
+            : "Ciao {$b['first_name']}, grazie per aver soggiornato al {$biz['name']}! Se ti sei trovato bene, una breve recensione su Google ci aiuterebbe tantissimo: " . setting('link_google_review'))) ?>">⭐ Chiedi recensione Google</a>
+        <?php endif; ?>
       </div>
     </section>
   </div>

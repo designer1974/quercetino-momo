@@ -207,6 +207,7 @@ function page_head(array $m): void
 <meta name="apple-mobile-web-app-title" content="Quercetino">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="<?= base_url() ?>/assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="<?= base_url() ?>/assets/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
 <?php if (!empty($m['preload_img'])): ?><link rel="preload" as="image" href="<?= h($m['preload_img'][0]) ?>" imagesrcset="<?= h($m['preload_img'][1]) ?>" imagesizes="100vw" fetchpriority="high">
 <?php endif; ?>
 <link rel="stylesheet" href="<?= asset('assets/css/site.css') ?>">
