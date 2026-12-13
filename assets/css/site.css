@@ -359,3 +359,4 @@ body{--mbar:68px}
 .lang-sw a.on{background:var(--sky);color:var(--ink)!important}
 .flag{width:20px;height:14px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.12);display:block}
 .avail-count{margin:0 0 4px;color:var(--ink2)}.avail-count b{font-size:1.1rem;color:var(--ink)}
+.nav a{white-space:nowrap}@media (min-width:980px) and (max-width:1200px){.nav{gap:0}.nav a{padding:8px 7px;font-size:.9rem}.brand-name{font-size:.88rem}.brand-sub{font-size:.62rem}.logo-mark{width:38px}}
