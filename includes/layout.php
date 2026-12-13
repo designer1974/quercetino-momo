@@ -12,6 +12,12 @@ function logo_svg(string $cls = 'logo-mark'): string
         . '<rect x="31" y="32" width="7" height="13"/><rect x="43" y="29" width="8" height="7"/><path d="M47 29v7M43 32.5h8"/></svg>';
 }
 
+function flag_svg(string $l): string
+{
+    if ($l === 'it') return '<svg class="flag" viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#009246"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce2b37"/></svg>';
+    return '<svg class="flag" viewBox="0 0 60 40" aria-hidden="true"><clipPath id="fgb"><rect width="60" height="40"/></clipPath><g clip-path="url(#fgb)"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0l60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#c8102e" stroke-width="7"/></g></svg>';
+}
+
 function icon(string $name, string $cls = 'ic'): string
 {
     $p = [
@@ -221,7 +227,11 @@ function page_head(array $m): void
       <?php foreach (['rooms', 'location', 'gallery', 'faq', 'contact'] as $k): ?>
         <a href="<?= route_url($k) ?>"<?= $active === $k ? ' aria-current="page"' : '' ?>><?= h(t('nav_' . $k)) ?></a>
       <?php endforeach; ?>
-      <a class="lang" href="<?= h($alts[$L === 'it' ? 'en' : 'it'] ?? route_url('home', $L === 'it' ? 'en' : 'it')) ?>" hreflang="<?= $L === 'it' ? 'en' : 'it' ?>"><?= $L === 'it' ? 'EN' : 'IT' ?></a>
+      <span class="lang-sw" role="group" aria-label="Lingua / Language">
+        <?php foreach (['it' => 'IT', 'en' => 'EN'] as $lc => $lt): ?>
+          <a href="<?= h($alts[$lc] ?? route_url('home', $lc)) ?>" hreflang="<?= $lc ?>" lang="<?= $lc ?>" class="<?= $L === $lc ? 'on' : '' ?>"<?= $L === $lc ? ' aria-current="true"' : '' ?> title="<?= $lc === 'it' ? 'Italiano' : 'English' ?>"><?= flag_svg($lc) ?><?= $lt ?></a>
+        <?php endforeach; ?>
+      </span>
       <a class="btn btn-primary nav-cta" href="<?= route_url('book') ?>"><?= h(t('book_now')) ?></a>
     </nav>
     <button class="menu-btn" type="button" aria-controls="nav" aria-expanded="false" aria-label="<?= h(t('menu')) ?>"><?= icon('menu') ?></button>

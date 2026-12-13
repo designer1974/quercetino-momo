@@ -50,6 +50,11 @@
     return set || [];
   }
 
+  /** prima notte libera (qualsiasi camera / una camera) a partire da d */
+  function nextFreeAny(d) { for (var i = 0; i < 400; i++) { var x = addDays(d, i); if (!st.days[x]) { if (i > 0 && !st.loaded[monthKey(parse(x))]) return null; continue; } if (st.days[x].f.length) return x; } return null; }
+  function nextFreeRoom(id, d) { for (var i = 0; i < 400; i++) { var x = addDays(d, i); var inf = st.days[x]; if (!inf) { if (!st.loaded[monthKey(parse(x))]) return null; continue; } if (inf.f.indexOf(id) > -1) return x; } return null; }
+  function busyUntilRoom(id, d) { var last = null; for (var i = 0; i < 400; i++) { var x = addDays(d, i); var inf = st.days[x]; if (!inf || inf.f.indexOf(id) > -1) return last; last = x; } return last; }
+
   function render() {
     var html = '<div class="cal-nav"><button type="button" class="cal-prev" aria-label="prev">‹</button><button type="button" class="cal-next" aria-label="next">›</button></div><div class="cal-months">';
     for (var m = 0; m < 2; m++) {
@@ -63,17 +68,26 @@
         var d = ymd(new Date(first.getFullYear(), first.getMonth(), dd));
         var cls = 'day', dis = false, info = st.days[d];
         var loaded = st.loaded[monthKey(first)];
+        var dow = new Date(first.getFullYear(), first.getMonth(), dd).getDay();
+        if (dow === 0) cls += ' sun';
+        if (d === today) cls += ' today';
+        var asCheckout = st.in && !st.out && d > st.in && freeRange(st.in, d).length;
         if (d < today) { cls += ' past'; dis = true; }
         else if (loaded && (!info || !info.f.length)) {
           cls += ' busy';
-          // un giorno occupato può comunque essere il giorno di partenza
-          if (!(st.in && !st.out && d > st.in && freeRange(st.in, d).length)) dis = true;
-        }
+          if (asCheckout) cls += ' co';
+        } else if (loaded && info && info.f.length < C.rooms.length) cls += ' part';
         if (st.in && d === st.in) cls += ' sel start';
         if (st.out && d === st.out) cls += ' sel end';
         if (st.in && st.out && d > st.in && d < st.out) cls += ' range';
-        var price = (C.pricesVisible && info && info.p && d >= today) ? '<small>' + info.p + '</small>' : '';
-        html += '<button type="button" class="' + cls + '" data-d="' + d + '"' + (dis ? ' disabled' : '') + ' aria-label="' + fmt(d) + '"><b>' + dd + '</b>' + price + '</button>';
+        var price = (C.pricesVisible && info && info.p && d >= today) ? '<small>' + info.p + '€</small>' : '';
+        var dots = '';
+        if (loaded && d >= today && C.rooms.length > 1) {
+          var fr = info ? info.f : [];
+          dots = '<i class="dots">' + C.rooms.map(function (r) { return '<i class="' + (fr.indexOf(r.id) > -1 ? 'f' : 'b') + '"></i>'; }).join('') + '</i>';
+        }
+        var lab = fmt(d) + (d === today ? ' · ' + T.today : '') + (loaded && d >= today ? ' · ' + (info ? info.f.length : 0) + '/' + C.rooms.length + ' ' + T.rooms_free : '');
+        html += '<button type="button" class="' + cls + '" data-d="' + d + '"' + (dis ? ' disabled' : '') + ' aria-label="' + lab + '" title="' + lab + '"><b>' + dd + '</b>' + price + dots + (d === today ? '<em>' + T.today + '</em>' : '') + '</button>';
       }
       html += '</div></div>';
     }
@@ -92,6 +106,13 @@
     var b = e.target.closest('.day'); if (!b || b.disabled) return;
     var d = b.getAttribute('data-d');
     var hint = $('#calHint');
+    hint.classList.remove('warn');
+    if (b.classList.contains('busy') && !b.classList.contains('co')) {
+      var nf = nextFreeAny(d);
+      hint.textContent = T.all_busy.replace('%s', fmt(d)) + (nf ? ' ' + T.first_free.replace('%s', fmt(nf)) : '');
+      hint.classList.add('warn');
+      return;
+    }
     if (!st.in || st.out || d <= st.in) {
       if (!freeOn(d).length) return;
       st.in = d; st.out = null;
@@ -155,9 +176,10 @@
     var list = $('#roomList');
     list.innerHTML = '<div class="loader"></div>';
     go(2);
+    var ld = load(parse(st.in), 6);
     var url = C.api + '/quote.php?lang=' + C.lang + '&in=' + st.in + '&out=' + st.out + '&ad=' + st.ad + '&ch=' + st.ch + (st.pets ? '&pets=1' : '');
     fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
-      st.quote = j; renderRooms();
+      ld.then(function () { st.quote = j; renderRooms(); });
     }).catch(function () { list.innerHTML = '<p class="form-err">' + esc(T.err_generic) + '</p>'; });
   });
 
@@ -171,7 +193,10 @@
       if (!q.ok) {
         if (q.error === 'guests') reason = T.too_many;
         else if (q.error === 'min_nights') reason = T.min_nights.replace('%d', q.min_nights);
-        else reason = T.err_unavailable.split('.')[0];
+        else {
+          var nf = nextFreeRoom(room.id, st.in);
+          reason = T.busy + (nf ? ' · ' + T.free_from.replace('%s', fmt(nf)) : '');
+        }
       }
       var price = '';
       if (q.ok && C.pricesVisible && q.total_fmt) price = '<p class="rp-price"><b>' + esc(q.total_fmt) + '</b> <small>' + j.nights + ' ' + (j.nights === 1 ? T.night : T.nights) + ' · ' + esc(q.per_night) + '/' + T.night + '</small></p>';
@@ -185,8 +210,9 @@
         '<span class="rp-btn">' + (st.room === room.id ? T.chosen : T.choose) + '</span></label>' };
     });
     rows.sort(function (a, b) { return (b.ok ? 1 : 0) - (a.ok ? 1 : 0); });
-    list.innerHTML = okIds.length ? rows.map(function (r) { return r.html; }).join('') :
-      '<p class="form-err">' + esc(T.no_rooms) + '</p><p><a class="btn btn-wa" target="_blank" rel="noopener" href="' + esc(C.whatsapp) + '">WhatsApp</a></p>' + rows.map(function (r) { return r.html; }).join('');
+    var head = '<p class="avail-count"><b>' + okIds.length + '/' + C.rooms.length + '</b> ' + T.rooms_free + '</p>';
+    list.innerHTML = head + (okIds.length ? rows.map(function (r) { return r.html; }).join('') :
+      '<p class="form-err">' + esc(T.no_rooms) + '</p><p><a class="btn btn-wa" target="_blank" rel="noopener" href="' + esc(C.whatsapp) + '">WhatsApp</a></p>' + rows.map(function (r) { return r.html; }).join(''));
     $$('input[name=room]', list).forEach(function (inp) {
       inp.addEventListener('change', function () { st.room = +inp.value; renderRooms(); });
     });

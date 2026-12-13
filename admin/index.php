@@ -12,7 +12,7 @@ $to = date('Y-m-d', strtotime('+30 days'));
 $busy = busy_map($today, $to);
 $nights = 0; foreach ($busy as $r) $nights += count($r);
 $occ = $rooms ? round($nights / ($rooms * 30) * 100) : 0;
-$monthRev = (float) qval("SELECT COALESCE(SUM(total),0) FROM bookings WHERE status = 'confirmed' AND DATE_FORMAT(checkin,'%Y-%m') = ?", [date('Y-m')]);
+$monthRev = (float) qval("SELECT COALESCE(SUM(total),0) FROM bookings WHERE status = 'confirmed' AND checkin >= ? AND checkin < ?", [date('Y-m-01'), date('Y-m-01', strtotime('first day of next month'))]);
 $recent = qall('SELECT b.*, r.name_it AS room_name_it, r.name_en AS room_name_en FROM bookings b JOIN rooms r ON r.id = b.room_id ORDER BY b.created_at DESC LIMIT 8');
 
 $warn = [];

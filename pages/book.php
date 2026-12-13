@@ -33,6 +33,11 @@ $cfg = [
         'too_many' => t('too_many_guests'), 'total' => t('total'), 'price_on_request' => t('price_on_request'),
         'err_generic' => t('err_generic'), 'err_required' => t('err_required'), 'err_unavailable' => t('err_unavailable'),
         'sending' => t('sending'), 'send' => t('send_request'), 'from' => t('from'), 'max_guests' => t('max_guests'),
+        'today' => lang() === 'it' ? 'oggi' : 'today', 'busy' => lang() === 'it' ? 'Occupata' : 'Booked',
+        'free_from' => lang() === 'it' ? 'di nuovo libera dal %s' : 'free again from %s',
+        'all_busy' => lang() === 'it' ? 'Tutte le camere sono occupate la notte di %s.' : 'All rooms are booked on the night of %s.',
+        'first_free' => lang() === 'it' ? 'Prima data libera: %s.' : 'First free date: %s.',
+        'rooms_free' => lang() === 'it' ? 'camere libere' : 'rooms free',
         'adults' => t('adults'), 'children' => t('children'), 'pets' => t('pets'),
         'months' => lang() === 'it'
             ? ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre']
@@ -66,7 +71,8 @@ page_head([
       <h2><?= h(t('choose_dates')) ?></h2>
       <p class="hint" id="calHint"><?= h(t('tap_checkin')) ?></p>
       <div class="cal" id="cal" aria-live="polite"></div>
-      <div class="legend"><span class="lg free"></span><?= h(t('legend_free')) ?> <span class="lg busy"></span><?= h(t('legend_busy')) ?> <span class="lg sel"></span><?= h(t('legend_sel')) ?></div>
+      <div class="legend"><span class="lg free"></span><?= h(t('legend_free')) ?> <span class="lg part"></span><?= lang() === 'it' ? 'Parzialmente libero' : 'Partly free' ?> <span class="lg busy"></span><?= h(t('legend_busy')) ?> <span class="lg sel"></span><?= h(t('legend_sel')) ?> <span class="lg tod"></span><?= lang() === 'it' ? 'Oggi' : 'Today' ?>
+        <?php if (count($jsRooms) > 1): ?><span class="lg-dots"><i class="f"></i><i class="b"></i></span><?= lang() === 'it' ? 'un pallino per camera: verde libera, rosso occupata' : 'one dot per room: green free, red booked' ?><?php endif; ?></div>
 
       <div class="guests-box">
         <div class="stepper"><span><?= h(t('adults')) ?></span><button type="button" data-dec="ad" aria-label="−">−</button><output id="adOut">2</output><button type="button" data-inc="ad" aria-label="+">+</button></div>
