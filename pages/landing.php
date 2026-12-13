@@ -9,7 +9,7 @@ foreach (qall("SELECT slug, lang FROM pages WHERE (pair_key = ? OR slug = ?) AND
 }
 $alts[$pg['lang']] = $url;
 $rooms = rooms_active();
-$photo = q1('SELECT * FROM photos WHERE in_gallery = 1 ORDER BY RAND() LIMIT 1');
+$photo = q1("SELECT * FROM photos WHERE in_gallery = 1 AND file NOT LIKE 'bagno%' AND file NOT LIKE 'angolo%' AND file NOT LIKE 'insegna%' ORDER BY RAND() LIMIT 1");
 page_head([
     'title' => $pg['title'], 'desc' => $pg['meta_desc'], 'canonical' => $url, 'alternates' => count($alts) > 1 ? $alts : [],
     'schema' => [schema_business(), schema_faq($faq), schema_breadcrumb([[t('nav_home'), route_url('home')], [$pg['h1'] ?: $pg['title'], $url]])],
